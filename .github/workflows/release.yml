@@ -77,9 +77,13 @@ jobs:
           printf 'APP_ID=%s\nAPP_HASH="%s"\nMAPS_V2_API=\nSIGNING_KEY_ALIAS=ayugifts\nSIGNING_KEY_PASSWORD=%s\nSIGNING_KEY_STORE_PASSWORD=%s\n' \
               "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > API_KEYS
 
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+
       - name: Install Android build tools
         run: |
-          sdkmanager 'platforms;android-33' 'build-tools;33.0.1' 'ndk;21.4.7075529' 'cmake;3.10.2.4988404' 'cmake;3.22.1'
+          sdkmanager 'platform-tools' 'platforms;android-33' 'build-tools;33.0.1' 'ndk;21.4.7075529' 'cmake;3.10.2.4988404' 'cmake;3.22.1'
           sudo apt-get update
           sudo apt-get install -y bison ninja-build ccache
 
