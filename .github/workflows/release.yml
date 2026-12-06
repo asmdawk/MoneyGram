@@ -31,8 +31,8 @@ jobs:
 
       - name: Configure Telegram API and release signing
         env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_API_ID: ${{ secrets.API_ID || secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.API_HASH || secrets.TELEGRAM_API_HASH }}
           GH_TOKEN: ${{ github.token }}
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -40,14 +40,14 @@ jobs:
           set -euo pipefail
           invalid=0
           if [[ -z "$TELEGRAM_API_ID" ]]; then
-            echo "::error::Repository secret TELEGRAM_API_ID is missing or unavailable to this workflow."
+            echo "::error::Repository secret API_ID is missing or unavailable to this workflow."
             invalid=1
           elif [[ ! "$TELEGRAM_API_ID" =~ ^[1-9][0-9]{0,9}$ ]] || (( TELEGRAM_API_ID > 2147483647 )); then
             echo "::error::TELEGRAM_API_ID must be a positive numeric Telegram app ID."
             invalid=1
           fi
           if [[ -z "$TELEGRAM_API_HASH" ]]; then
-            echo "::error::Repository secret TELEGRAM_API_HASH is missing or unavailable to this workflow."
+            echo "::error::Repository secret API_HASH is missing or unavailable to this workflow."
             invalid=1
           elif [[ ! "$TELEGRAM_API_HASH" =~ ^[[:xdigit:]]{32}$ ]]; then
             echo "::error::TELEGRAM_API_HASH must have exactly 32 hexadecimal characters."
