@@ -8,7 +8,7 @@ The existing **Local Telegram Premium** setting is under AyuGram preferences. Th
 
 ## Android build
 
-The GitHub workflow builds a signed Android APK for arm64 devices. It requires the repository's `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` secrets. The Android keystore is supplied as base64 with alias `ayugifts`. Keep the signing key for future updates.
+The GitHub workflow builds a signed Android APK for arm64 devices. It requires the repository's `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` secrets. For installable updates signed by the same key, configure `ANDROID_KEYSTORE` as base64 (key alias `ayugifts`) and `ANDROID_KEYSTORE_PASSWORD` before the first release. With no signing secrets, the first build uses a temporary signing key that cannot be reused for updates.
 
 Run **Build and publish Android APK** from GitHub Actions. A successful build publishes `MoneyGram-arm64.apk` and its SHA-256 checksum. The stable download path is `/releases/latest/download/MoneyGram-arm64.apk` within the repository.
 
