@@ -1,0 +1,7 @@
+<resources>
+    <string name="AyuVisualGift">Визуальный подарок</string>
+    <string name="AyuGiftAurora">🌌 Карманное сияние</string>
+    <string name="AyuGiftMoon">🌙 Лунный фонарь</string>
+    <string name="AyuGiftComet">☄️ Открытка с кометой</string>
+    <string name="AyuGiftCard">🎁 %1$s\n✦ MoneyGram ✦</string>
+</resources>

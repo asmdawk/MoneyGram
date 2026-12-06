@@ -1,0 +1,7 @@
+<resources>
+    <string name="AyuVisualGift">Visual gift</string>
+    <string name="AyuGiftAurora">🌌 Pocket Aurora</string>
+    <string name="AyuGiftMoon">🌙 Moon Lantern</string>
+    <string name="AyuGiftComet">☄️ Comet Postcard</string>
+    <string name="AyuGiftCard">🎁 %1$s\n✦ MoneyGram ✦</string>
+</resources>

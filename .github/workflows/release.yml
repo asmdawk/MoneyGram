@@ -1,0 +1,84 @@
+name: Build and publish Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      APK: MoneyGram-arm64.apk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure Telegram API and release signing
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TELEGRAM_API_ID" =~ ^[1-9][0-9]{0,9}$ || ! "$TELEGRAM_API_HASH" =~ ^[[:xdigit:]]{32}$ ]]; then
+            echo "::error::Set valid TELEGRAM_API_ID and TELEGRAM_API_HASH repository secrets."
+            exit 1
+          fi
+          umask 077
+          if [[ -z "$ANDROID_KEYSTORE" && -z "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            if [[ "$GITHUB_RUN_NUMBER" != 1 ]]; then
+              echo "::error::Set the Android signing secrets to build another release. Re-run the first workflow run to retry the first release build."
+              exit 1
+            fi
+            ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+            export ANDROID_KEYSTORE_PASSWORD
+            echo "::add-mask::$ANDROID_KEYSTORE_PASSWORD"
+            keytool -genkeypair -storetype PKCS12 -keystore release.jks \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD \
+              -alias ayugifts -dname 'CN=MoneyGram Android' -keyalg RSA -keysize 3072 -validity 10000
+          elif [[ -z "$ANDROID_KEYSTORE" || ! "$ANDROID_KEYSTORE_PASSWORD" =~ ^[[:alnum:]]{12,}$ ]]; then
+            echo "::error::Set both ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD repository secrets."
+            exit 1
+          else
+            printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > release.jks
+          fi
+          printf 'APP_ID=%s\nAPP_HASH="%s"\nMAPS_V2_API=\nSIGNING_KEY_ALIAS=ayugifts\nSIGNING_KEY_PASSWORD=%s\nSIGNING_KEY_STORE_PASSWORD=%s\n' \
+              "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > API_KEYS
+
+      - name: Install Android build tools
+        run: |
+          sdkmanager 'platforms;android-33' 'build-tools;33.0.1' 'ndk;21.4.7075529' 'cmake;3.10.2.4988404' 'cmake;3.22.1'
+          sudo apt-get update
+          sudo apt-get install -y bison ninja-build ccache
+
+      - name: Assemble and verify signed APK
+        run: |
+          bash gradlew --no-daemon --max-workers=2 :TMessagesProj:assembleArm64Release
+          cp TMessagesProj/build/outputs/apk/arm64/release/*.apk "$APK"
+          "$ANDROID_HOME/build-tools/33.0.1/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+
+      - name: Publish APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" "$APK" "$APK.sha256" --target "$GITHUB_SHA" \
+            --title "MoneyGram $tag" --latest --notes 'Unofficial arm64 build. Cosmetic gift cards travel through the chat as regular Telegram messages.'
